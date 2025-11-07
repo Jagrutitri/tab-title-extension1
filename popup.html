@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>LinkedIn Auto Scraper</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        width: 260px;
+        padding: 15px;
+      }
+      h3 {
+        margin-bottom: 10px;
+        color: #0073b1;
+      }
+      button {
+        width: 100%;
+        background-color: #0073b1;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        padding: 8px 12px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      button:hover {
+        background-color: #005f8d;
+      }
+      #status {
+        margin-top: 12px;
+        font-size: 13px;
+        color: #333;
+      }
+    </style>
+  </head>
+  <body>
+    <h3>LinkedIn Auto Scraper</h3>
+    <button id="scrapeBtn">Start Scraping</button>
+    <p id="status"></p>
+
+    <!-- Always load your script at the end so the DOM is ready -->
+    <script src="popup.js"></script>
+  </body>
+</html>
