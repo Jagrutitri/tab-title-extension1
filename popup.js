@@ -1,37 +1,54 @@
 document.addEventListener("DOMContentLoaded", () => {
   const scrapeBtn = document.getElementById("scrapeBtn");
   const status = document.getElementById("status");
+  const likeInput = document.getElementById("likeCount");
+  const commentInput = document.getElementById("commentCount");
+  const autoReactBtn = document.getElementById("autoReactBtn");
+  const autoStatus = document.getElementById("autoStatus");
 
-  // Confirm elements exist before adding listeners
-  if (!scrapeBtn) {
-    console.error("❌ scrapeBtn not found in popup.html");
-    return;
-  }
+  // Enable autoReactBtn only when both inputs have values
+  const checkInputs = () => {
+    autoReactBtn.disabled = !(likeInput.value && commentInput.value);
+  };
+  likeInput.addEventListener("input", checkInputs);
+  commentInput.addEventListener("input", checkInputs);
 
+  // ---- SCRAPING CODE ----
   scrapeBtn.addEventListener("click", async () => {
     status.textContent = "Opening LinkedIn profiles...";
-
-    // You can replace these URLs with any real LinkedIn profile links
     const linkedinProfiles = [
       "https://www.linkedin.com/in/shobhit-nirwan-450789191/",
       "https://www.linkedin.com/in/anshu2701/",
       "https://www.linkedin.com/in/atul3/"
     ];
 
-    // Send message to background.js to start scraping
     chrome.runtime.sendMessage(
       { action: "startScraping", profiles: linkedinProfiles },
       (response) => {
         if (chrome.runtime.lastError) {
-          console.error("Runtime error:", chrome.runtime.lastError.message);
           status.textContent = "❌ Error starting scrape.";
           return;
         }
+        status.textContent = response?.done
+          ? "✅ Scraping completed successfully!"
+          : "✅ Scraping started...";
+      }
+    );
+  });
 
+  // ---- AUTO LIKE + COMMENT ----
+  autoReactBtn.addEventListener("click", () => {
+    const likeCount = parseInt(likeInput.value, 10);
+    const commentCount = parseInt(commentInput.value, 10);
+    autoStatus.textContent = "⏳ Running Auto Like + Comment...";
+
+    chrome.runtime.sendMessage(
+      { action: "autoReact", likeCount, commentCount },
+      (response) => {
         if (response?.done) {
-          status.textContent = "✅ Scraping completed successfully!";
+          autoStatus.textContent = "✅ Auto reactions started!";
         } else {
-          status.textContent = "✅ Scraping started...";
+          autoStatus.textContent = "⚙️ Processing...";
         }
       }
     );

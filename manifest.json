@@ -1,29 +1,25 @@
 {
   "manifest_version": 3,
-  "name": "LinkedIn Profile Scraper",
+  "name": "LinkedIn Scraper & Auto Reactor",
   "version": "1.0",
-  "description": "Scrapes LinkedIn profile data (name, about, bio, followers, connections, etc.) and sends it to a local API.",
-  "permissions": [
-    "activeTab",
-    "scripting",
-    "tabs"
-  ],
-  "host_permissions": [
-    "*://*.linkedin.com/*",
-    "http://localhost:4000/*"
-  ],
+  "description": "Scrape LinkedIn profile data and auto-like/comment on posts.",
+  "permissions": ["tabs", "scripting", "activeTab"],
+  "host_permissions": ["https://www.linkedin.com/*", "http://localhost:4000/*"],
   "background": {
     "service_worker": "background.js"
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "LinkedIn Scraper"
+    "default_icon": {
+      "16": "icon.png",
+      "48": "icon.png",
+      "128": "icon.png"
+    }
   },
   "content_scripts": [
     {
-      "matches": ["*://*.linkedin.com/*"],
-      "js": ["content.js"],
-      "run_at": "document_idle"
+      "matches": ["https://www.linkedin.com/*"],
+      "js": ["content.js"]
     }
   ],
   "icons": {
@@ -32,3 +28,4 @@
     "128": "icon.png"
   }
 }
+

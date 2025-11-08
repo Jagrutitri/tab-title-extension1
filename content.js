@@ -1,103 +1,84 @@
-(async function scrapeLinkedInProfile() {
-  console.log("🔍 Starting LinkedIn scraper...");
+// ---- SCRAPING PROFILE DATA ----
+function scrapeProfileData() {
+  const name = document.querySelector(".text-heading-xlarge")?.innerText?.trim() || "";
+  const bioLine = document.querySelector(".text-body-medium.break-words")?.innerText?.trim() || "";
+  const about = document.querySelector("#about")?.innerText?.trim() || "";
+  const location = document.querySelector(".text-body-small.inline")?.innerText?.trim() || "";
+  const followerCount = document.querySelector('a[href*="followers"] span')?.innerText?.trim() || "";
+  const connectionCount = document.querySelector('a[href*="connections"] span')?.innerText?.trim() || "";
 
-  // Wait helper
-  const wait = (ms) => new Promise((res) => setTimeout(res, ms));
-
-  // Extract visible text from selector
-  const getText = (selector) => {
-    const el = document.querySelector(selector);
-    return el ? el.innerText.trim() : "";
+  const data = {
+    name,
+    bioLine,
+    about,
+    location,
+    followerCount,
+    connectionCount,
+    url: window.location.href
   };
 
-  // Function to try scraping with retries
-  async function tryScrape(retries = 5) {
-    for (let attempt = 1; attempt <= retries; attempt++) {
-      console.log(`⏳ Scrape attempt ${attempt}/${retries}`);
-      const name =
-        getText("h1.text-heading-xlarge") ||
-        getText(".pv-text-details__left-panel h1") ||
-        getText(".text-heading-xlarge") ||
-        getText(".org-top-card-summary__title");
+  console.log("📦 Scraped:", data);
 
-      const location =
-        getText(".pv-text-details__left-panel .text-body-small.inline") ||
-        getText(".text-body-small.inline") ||
-        getText(".org-top-card-summary__headquarter");
+  fetch("http://localhost:4000/api/profiles", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data)
+  }).then(() => console.log("✅ Profile data sent to backend"));
+}
 
-      const about =
-        getText("#about ~ div .display-flex.ph5.pv3 span.visually-hidden") ||
-        getText(".pv-about__summary-text") ||
-        getText("section.artdeco-card span.visually-hidden");
+// Run scraping only on profile pages
+if (window.location.href.includes("linkedin.com/in/")) {
+  setTimeout(scrapeProfileData, 5000);
+}
 
-      const bio =
-        getText(".pv-text-details__left-panel .text-body-medium.break-words") ||
-        getText(".text-body-medium.break-words") ||
-        getText(".org-top-card-summary__tagline");
+// ---- AUTO LIKE + COMMENT ON FEED ----
+window.addEventListener("message", async (event) => {
+  if (event.data.type !== "AUTO_REACT") return;
 
-      const bioLine =
-        getText(".pv-top-card .text-body-medium.break-words") ||
-        getText(".text-body-medium.break-words");
+  const { likeCount, commentCount } = event.data;
+  console.log(`🤖 Auto reacting on ${likeCount} posts and commenting on ${commentCount} posts`);
 
-      // Try to detect follower & connection counts using text patterns
-      const allText = Array.from(document.querySelectorAll("li, span, a"))
-        .map((el) => el.innerText)
-        .filter(Boolean)
-        .join(" | ");
+  const posts = document.querySelectorAll("div.feed-shared-update-v2, div.occludable-update");
+  let likesDone = 0,
+    commentsDone = 0;
 
-      const followerMatch = allText.match(/([\d,]+)\s+followers/i);
-      const connectionMatch = allText.match(/([\d,]+)\s+connections/i);
-
-      const followerCount = followerMatch ? followerMatch[1] : "";
-      const connectionCount = connectionMatch ? connectionMatch[1] : "";
-
-      const profileData = {
-        name,
-        location,
-        about,
-        bio,
-        bioLine,
-        followerCount,
-        connectionCount,
-        url: window.location.href
-      };
-
-      // If we have a valid name or bio, we assume page loaded enough
-      if (name || bio) {
-        console.log("✅ Scraped data:", profileData);
-        return profileData;
+  for (let post of posts) {
+    // Like posts
+    if (likesDone < likeCount) {
+      const likeBtn = post.querySelector('button[aria-label*="Like"], button[aria-label*="React"]');
+      if (likeBtn) {
+        likeBtn.click();
+        likesDone++;
+        console.log(`👍 Liked post ${likesDone}`);
+        await new Promise((r) => setTimeout(r, 2000));
       }
-
-      console.warn("⚠️ Missing name/bio — retrying...");
-      await wait(2000);
     }
 
-    console.error("❌ Failed to scrape profile after retries");
-    return {
-      name: "",
-      location: "",
-      about: "",
-      bio: "",
-      bioLine: "",
-      followerCount: "",
-      connectionCount: "",
-      url: window.location.href
-    };
+    // Comment posts
+    if (commentsDone < commentCount) {
+      const commentBtn = post.querySelector('button[aria-label*="Comment"]');
+      if (commentBtn) {
+        commentBtn.click();
+        await new Promise((r) => setTimeout(r, 1500));
+
+        const input = post.querySelector('div.comments-comment-box__editor');
+        if (input) {
+          input.textContent = "CFBR 🙌";
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+
+          const submitBtn = post.querySelector('button.comment-button');
+          if (submitBtn) {
+            submitBtn.click();
+            commentsDone++;
+            console.log(`💬 Commented post ${commentsDone}`);
+            await new Promise((r) => setTimeout(r, 2000));
+          }
+        }
+      }
+    }
+
+    if (likesDone >= likeCount && commentsDone >= commentCount) break;
   }
 
-  if (window.location.href.includes("linkedin.com/in/")) {
-    const data = await tryScrape();
-    try {
-      const res = await fetch("http://localhost:4000/api/profiles", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data)
-      });
-      console.log("📤 Sent to API:", res.status);
-    } catch (err) {
-      console.error("❌ Error sending data to backend:", err);
-    }
-  } else {
-    console.log("🚫 Not a LinkedIn profile page, skipping...");
-  }
-})();
+  console.log("✅ Auto react completed!");
+});
